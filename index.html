@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>NeoCyber Café - Ngaoundéré</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #0a0c12; color: #fff; line-height: 1.6; }
+        .navbar { position: fixed; top: 0; width: 100%; background: rgba(10,12,18,0.95); backdrop-filter: blur(10px); z-index: 1000; border-bottom: 1px solid rgba(0,242,254,0.2); }
+        .nav-container { max-width: 1200px; margin: 0 auto; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.5rem; font-weight: 800; background: linear-gradient(135deg, #00f2fe, #4facfe); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .logo i { color: #00f2fe; }
+        .nav-links { display: flex; gap: 2rem; list-style: none; }
+        .nav-links a { color: #b0b3c0; text-decoration: none; transition: 0.3s; }
+        .nav-links a:hover { color: #00f2fe; }
+        .btn-outline, .btn-primary { padding: 0.5rem 1.2rem; border-radius: 30px; font-weight: 600; cursor: pointer; border: none; transition: 0.3s; }
+        .btn-outline { background: transparent; border: 1px solid #00f2fe; color: #00f2fe; }
+        .btn-outline:hover { background: #00f2fe; color: #0a0c12; }
+        .btn-primary { background: linear-gradient(135deg, #00f2fe, #4facfe); color: #0a0c12; }
+        .btn-primary:hover { transform: scale(1.05); box-shadow: 0 0 15px #00f2fe; }
+        .btn-large { padding: 0.8rem 2rem; font-size: 1rem; }
+        .btn-small { padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+        
+        /* HERO AVEC NOUVELLE IMAGE - Thème néon/cyan */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: brightness(0.3) saturate(1.5) hue-rotate(180deg);
+        }
+        
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(0,0,0,0.6), rgba(0,242,254,0.15));
+            z-index: 1;
+        }
+        
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            animation: fadeInUp 1s ease;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .hero h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(135deg, #fff, #00f2fe);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 30px rgba(0,242,254,0.5);
+        }
+        
+        .slogan { color: #fff; margin: 1rem 0 2rem; font-size: 1.2rem; text-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .hero-buttons { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+        
+        .hero-stats {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            gap: 2rem;
+            margin-top: 3rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .stat {
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            border-radius: 20px;
+            border: 1px solid rgba(0,242,254,0.3);
+            transition: 0.3s;
+        }
+        
+        .stat:hover { transform: translateY(-5px); border-color: #00f2fe; box-shadow: 0 0 20px rgba(0,242,254,0.3); }
+        .stat i { font-size: 2rem; color: #00f2fe; }
+        
+        .section { padding: 5rem 5%; max-width: 1200px; margin: 0 auto; }
+        .section-title { text-align: center; font-size: 2rem; margin-bottom: 3rem; }
+        .section-title span { background: linear-gradient(135deg, #00f2fe, #4facfe); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .about-grid, .services-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; }
+        .about-card, .card { background: #12141c; padding: 2rem; border-radius: 20px; text-align: center; border: 1px solid rgba(0,242,254,0.1); transition: 0.3s; }
+        .about-card:hover, .card:hover { transform: translateY(-10px); border-color: #00f2fe; box-shadow: 0 0 20px rgba(0,242,254,0.3); }
+        .about-card i, .card i { font-size: 2.5rem; color: #00f2fe; margin-bottom: 1rem; }
+        .price-table { background: #12141c; border-radius: 20px; overflow-x: auto; padding: 1rem; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        th { color: #00f2fe; }
+        .slider-container { position: relative; max-width: 800px; margin: 0 auto; overflow: hidden; border-radius: 20px; }
+        .slider { display: flex; transition: transform 0.5s ease; }
+        .slide { min-width: 100%; height: 350px; object-fit: cover; }
+        .slider-btn { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.6); color: white; border: none; padding: 0.8rem 1.2rem; cursor: pointer; border-radius: 10px; }
+        .prev { left: 10px; }
+        .next { right: 10px; }
+        .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+        .contact-info { background: #12141c; padding: 2rem; border-radius: 20px; }
+        .contact-info p { margin: 1rem 0; }
+        .contact-info i { color: #00f2fe; width: 30px; }
+        #map { height: 300px; border-radius: 20px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); justify-content: center; align-items: center; z-index: 2000; }
+        .modal-content { background: #12141c; padding: 2rem; border-radius: 20px; width: 90%; max-width: 500px; border: 1px solid #00f2fe; }
+        .modal-large { max-width: 1200px; width: 95%; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; color: #b0b3c0; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 0.8rem; background: #1a1e2a; border: 1px solid #2a2f3f; border-radius: 10px; color: white; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .btn-full { width: 100%; }
+        footer { text-align: center; padding: 2rem; background: #05070c; color: #6c6f7a; }
+        .menu-icon { display: none; font-size: 1.5rem; cursor: pointer; }
+        .admin-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid rgba(0,242,254,0.2); padding-bottom: 10px; flex-wrap: wrap; }
+        .admin-stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .admin-stat-card { background: #1a1e2a; padding: 20px; border-radius: 15px; text-align: center; }
+        .admin-stat-card i { font-size: 2rem; color: #00f2fe; }
+        .admin-stat-card h3 { font-size: 2rem; margin: 10px 0; }
+        .admin-table { width: 100%; overflow-x: auto; }
+        .admin-table table { width: 100%; font-size: 0.85rem; }
+        .admin-table th, .admin-table td { padding: 0.8rem; text-align: left; }
+        .admin-table th { background: rgba(0,242,254,0.1); }
+        .notification { position: fixed; bottom: 20px; right: 20px; background: #00f2fe; color: #0a0c12; padding: 12px 20px; border-radius: 40px; font-weight: bold; z-index: 2100; animation: fadeInOut 3s ease; }
+        @keyframes fadeInOut { 0% { opacity: 0; transform: translateX(50px);} 15% { opacity: 1; transform: translateX(0);} 85% { opacity: 1; transform: translateX(0);} 100% { opacity: 0; transform: translateX(50px);} }
+        
+        /* STYLE TICKET PETIT FORMAT - TYPE TICKET DE CAISSE */
+        @media print {
+            body * { visibility: hidden; }
+            .ticket-print, .ticket-print * { visibility: visible; }
+            .ticket-print { 
+                position: absolute; 
+                top: 0; 
+                left: 0; 
+                width: 250px; 
+                margin: 0; 
+                padding: 10px;
+                font-size: 11px;
+            }
+        }
+        
+        .ticket-print { 
+            width: 250px; 
+            margin: 0 auto; 
+            background: white; 
+            color: black; 
+            font-family: monospace; 
+            padding: 10px; 
+            border-radius: 5px;
+            font-size: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .ticket-print h2 { font-size: 14px; text-align: center; margin: 0 0 5px 0; color: #00f2fe; }
+        .ticket-print hr { border: 1px dashed #ccc; margin: 5px 0; }
+        .ticket-print .info { margin: 5px 0; }
+        .ticket-print p { margin: 3px 0; }
+        .ticket-print .footer { text-align: center; font-size: 8px; margin-top: 8px; }
+        
+        @media (max-width: 768px) { 
+            .nav-links { display: none; position: absolute; top: 100%; left: 0; width: 100%; background: #0a0c12; flex-direction: column; padding: 1rem; gap: 1rem; } 
+            .nav-links.active { display: flex; } 
+            .menu-icon { display: block; } 
+            .contact-grid { grid-template-columns: 1fr; } 
+            .hero h1 { font-size: 2rem; } 
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="logo"><i class="fas fa-terminal"></i> NeoCyber</div>
+            <div class="menu-icon" onclick="toggleMenu()"><i class="fas fa-bars"></i></div>
+            <ul class="nav-links" id="navLinks">
+                <li><a href="#accueil">Accueil</a></li>
+                <li><a href="#about">À propos</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#pricing">Tarifs</a></li>
+                <li><a href="#gallery">Galerie</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+            <div id="authSection">
+                <button class="btn-outline" onclick="openAuthModal('login')">Connexion</button>
+                <button class="btn-primary" onclick="openAuthModal('signup')">Inscription</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- SECTION ACCUEIL AVEC NOUVELLE IMAGE (thème néon/cyberpunk) -->
+    <section id="accueil" class="hero">
+        <img class="hero-background" src="https://images.pexels.com/photos/2588757/pexels-photo-2588757.jpeg?w=1600" alt="Cyber Café Gaming">
+        <div class="hero-content">
+            <h1>NeoCyber Café</h1>
+            <p class="slogan">Jouez. Travaillez. Créez. <i class="fas fa-mug-hot"></i></p>
+            <div class="hero-buttons">
+                <button class="btn-primary btn-large" onclick="openBookingModal()">📅 Réserver maintenant</button>
+                <button class="btn-outline btn-large" onclick="scrollToSection('pricing')">💰 Voir tarifs</button>
+            </div>
+        </div>
+        <div class="hero-stats">
+            <div class="stat"><i class="fas fa-desktop"></i><br>50+ PCs</div>
+            <div class="stat"><i class="fas fa-users"></i><br>1000+ Clients</div>
+            <div class="stat"><i class="fas fa-trophy"></i><br>Tournois pro</div>
+        </div>
+    </section>
+
+    <section id="about" class="section">
+        <h2 class="section-title"><span>À propos</span></h2>
+        <div class="about-grid">
+            <div class="about-card"><i class="fas fa-gamepad"></i><h3>Ambiance Gaming</h3><p>PC ultra-rapides, éclairage néon, son immersif 7.1</p></div>
+            <div class="about-card"><i class="fas fa-laptop-code"></i><h3>Espace Travail</h3><p>Zone calme, fauteuils ergonomiques, wifi 1Gb/s</p></div>
+            <div class="about-card"><i class="fas fa-microchip"></i><h3>Équipements pro</h3><p>RTX 4080, écrans 240Hz, périphériques Razer</p></div>
+        </div>
+    </section>
+
+    <section id="services" class="section">
+        <h2 class="section-title"><span>Nos services</span></h2>
+        <div class="services-grid">
+            <div class="card"><i class="fas fa-globe"></i><h3>Navigation Internet</h3><p>Haut débit fibre, navigation sécurisée</p></div>
+            <div class="card"><i class="fas fa-print"></i><h3>Impression / Scan</h3><p>Couleur/N&B, numérisation</p></div>
+            <div class="card"><i class="fas fa-headset"></i><h3>Espace Gaming</h3><p>Accès à +100 jeux, tournois</p></div>
+            <div class="card"><i class="fas fa-chalkboard-user"></i><h3>Formation</h3><p>Cours coding, bureautique</p></div>
+            <div class="card"><i class="fas fa-desktop"></i><h3>Location PC</h3><p>À l'heure ou à la journée</p></div>
+        </div>
+    </section>
+
+    <section id="pricing" class="section">
+        <h2 class="section-title"><span>Tarifs (FCFA)</span></h2>
+        <div class="price-table">
+            <table>
+                <thead><tr><th>Service</th><th>Tarif</th></tr></thead>
+                <tbody>
+                    <tr><td>Navigation / Travail (1 heure)</td><td>1 500 FCFA</td></tr>
+                    <tr><td>Espace Gaming (1h) - PC gamer</td><td>2 500 FCFA</td></tr>
+                    <tr><td>Forfait Gaming (3h) + boisson</td><td>6 500 FCFA</td></tr>
+                    <tr><td>Impression N&B (page)</td><td>100 FCFA</td></tr>
+                    <tr><td>Impression couleur</td><td>300 FCFA</td></tr>
+                    <tr><td>Scan document</td><td>200 FCFA</td></tr>
+                    <tr><td>Location ordinateur (journée)</td><td>10 000 FCFA</td></tr>
+                    <tr><td>Formation (2h atelier)</td><td>15 000 FCFA</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section id="gallery" class="section">
+        <h2 class="section-title"><span>Galerie</span></h2>
+        <div class="slider-container">
+            <div class="slider" id="slider">
+                <img class="slide" src="https://images.pexels.com/photos/2588757/pexels-photo-2588757.jpeg?w=800" alt="Gaming">
+                <img class="slide" src="https://images.pexels.com/photos/2115257/pexels-photo-2115257.jpeg?w=800" alt="Work">
+                <img class="slide" src="https://images.pexels.com/photos/270404/pexels-photo-270404.jpeg?w=800" alt="Cyber">
+            </div>
+            <button class="slider-btn prev" onclick="changeSlide(-1)">❮</button>
+            <button class="slider-btn next" onclick="changeSlide(1)">❯</button>
+        </div>
+    </section>
+
+    <section id="contact" class="section">
+        <h2 class="section-title"><span>Contact</span></h2>
+        <div class="contact-grid">
+            <div class="contact-info">
+                <p><i class="fas fa-map-marker-alt"></i> Quartier Université, Ngaoundéré, Cameroun</p>
+                <p><i class="fas fa-phone"></i> +237 688 489 663</p>
+                <p><i class="fas fa-envelope"></i> mobelparfait@gmail.com</p>
+                <p><i class="fas fa-clock"></i> Lun-Sam 8h - 22h | Dim 14h - 20h</p>
+            </div>
+            <div id="map"></div>
+        </div>
+    </section>
+
+    <footer><p>© 2025 NeoCyber - Ngaoundéré, Cameroun | Cyber Café Gaming & WorkSpace</p></footer>
+
+    <!-- MODALS -->
+    <div id="authModal" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="modalTitle">Connexion</h2><button class="close-modal" onclick="closeModal('authModal')">&times;</button></div>
+    <form id="authForm" onsubmit="handleAuth(event)"><div class="form-group"><input type="text" id="authUsername" placeholder="Nom d'utilisateur" required></div>
+    <div class="form-group"><input type="password" id="authPassword" placeholder="Mot de passe" required></div>
+    <div id="signupFields" style="display:none;"><div class="form-group"><input type="email" id="authEmail" placeholder="Email"></div>
+    <div class="form-group"><input type="text" id="authFullname" placeholder="Nom complet"></div>
+    <div class="form-group"><input type="text" id="authPhone" placeholder="Téléphone"></div></div>
+    <button type="submit" class="btn-primary btn-full">Valider</button></form></div></div>
+
+    <div id="bookingModal" class="modal"><div class="modal-content"><div class="modal-header"><h2>Réserver un service</h2><button class="close-modal" onclick="closeModal('bookingModal')">&times;</button></div>
+    <form id="bookingForm" onsubmit="makeReservation(event)"><div class="form-group"><select id="bookingService" required><option value="">Choisissez un service</option>
+    <option value="Navigation 1h" data-price="1500">Navigation 1h - 1 500 FCFA</option>
+    <option value="Gaming 1h" data-price="2500">Gaming 1h - 2 500 FCFA</option>
+    <option value="Gaming 3h" data-price="6500">Gaming 3h - 6 500 FCFA</option>
+    <option value="Location journée" data-price="10000">Location journée - 10 000 FCFA</option>
+    <option value="Formation 2h" data-price="15000">Formation 2h - 15 000 FCFA</option></select></div>
+    <div class="form-row"><div class="form-group"><input type="date" id="bookingDate" required></div>
+    <div class="form-group"><input type="time" id="bookingTime" required></div>
+    <div class="form-group"><input type="number" id="bookingDuration" min="0.5" step="0.5" value="1"></div></div>
+    <div class="form-group"><textarea id="bookingNotes" rows="2" placeholder="Notes..."></textarea></div>
+    <button type="submit" class="btn-primary btn-full">📅 Confirmer la réservation</button></form></div></div>
+
+    <div id="adminPanel" class="modal"><div class="modal-content modal-large"><div class="modal-header"><h2><i class="fas fa-shield-alt"></i> Administration</h2><button class="close-modal" onclick="closeAdminPanel()">&times;</button></div>
+    <div class="admin-tabs"><button class="btn-primary" onclick="showAdminTab('dashboard')">📊 Dashboard</button><button class="btn-outline" onclick="showAdminTab('users')">👥 Utilisateurs</button><button class="btn-outline" onclick="showAdminTab('reservations')">📅 Réservations</button></div>
+    <div id="dashboardTab"><div class="admin-stats-grid"><div class="admin-stat-card"><i class="fas fa-users"></i><h3 id="statUsers">0</h3><p>Utilisateurs</p></div>
+    <div class="admin-stat-card"><i class="fas fa-calendar-check"></i><h3 id="statReservations">0</h3><p>Réservations</p></div>
+    <div class="admin-stat-card"><i class="fas fa-euro-sign"></i><h3 id="statRevenue">0 FCFA</h3><p>Chiffre d'affaires</p></div>
+    <div class="admin-stat-card"><i class="fas fa-calendar-day"></i><h3 id="statToday">0</h3><p>Aujourd'hui</p></div></div></div>
+    <div id="usersTab" style="display:none;"><div class="admin-table"><table><thead><tr><th>ID</th><th>Nom</th><th>Email</th><th>Téléphone</th><th>Inscription</th><th>Actions</th></tr></thead><tbody id="usersList"></tbody></table></div></div>
+    <div id="reservationsTab" style="display:none;"><div class="admin-table"><table><thead><tr><th>ID</th><th>Client</th><th>Service</th><th>Date</th><th>Heure</th><th>Prix</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="reservationsList"></tbody></table></div></div></div></div>
+
+    <div id="adminBtnContainer" style="position:fixed; bottom:20px; right:20px; z-index:1000;"><button id="adminBtn" onclick="openAdminPanel()" style="display:none; background:linear-gradient(135deg,#00f2fe,#4facfe); border:none; padding:12px 20px; border-radius:50px; color:#0a0c12; font-weight:bold; cursor:pointer; box-shadow:0 0 15px #00f2fe;"><i class="fas fa-user-shield"></i> Administration</button></div>
+
+    <div id="ticketContainer" style="display:none;"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // DONNÉES
+        localStorage.removeItem('neocyber_users');
+        localStorage.removeItem('neocyber_reservations');
+        localStorage.removeItem('neocyber_currentUser');
+
+        const users = [{ id: 1, username: 'admin', password: 'admin123', email: 'admin@neocyber.cm', fullname: 'Administrateur', phone: '688489663', isAdmin: true, createdAt: new Date().toISOString() }];
+        localStorage.setItem('neocyber_users', JSON.stringify(users));
+        localStorage.setItem('neocyber_reservations', JSON.stringify([]));
+        
+        let currentUser = null;
+
+        // SLIDER
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        function updateSlider() { const slider = document.getElementById('slider'); if(slider) slider.style.transform = `translateX(-${currentSlide * 100}%)`; }
+        function changeSlide(d) { currentSlide = (currentSlide + d + slides.length) % slides.length; updateSlider(); }
+        if(slides.length > 0) setInterval(() => changeSlide(1), 4000);
+
+        // CARTE
+        if(document.getElementById('map')) {
+            var map = L.map('map').setView([7.3234, 13.5842], 14);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+            L.marker([7.3234, 13.5842]).addTo(map).bindPopup('<b>NeoCyber Café</b><br>Quartier Université, Ngaoundéré').openPopup();
+        }
+
+        // FONCTIONS
+        function toggleMenu() { document.getElementById('navLinks').classList.toggle('active'); }
+        function scrollToSection(id) { document.getElementById(id).scrollIntoView({ behavior: 'smooth' }); }
+        function showNotification(msg) { let d = document.createElement('div'); d.className = 'notification'; d.innerHTML = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // IMPRESSION TICKET - PETIT FORMAT
+        function printTicket(reservation) {
+            const ticketHtml = `
+                <div class="ticket-print">
+                    <h2>🏆 NeoCyber Café</h2>
+                    <p style="text-align:center; font-size:8px;">Quartier Université, Ngaoundéré<br>Tel: +237 688 489 663</p>
+                    <hr>
+                    <div class="info">
+                        <p><strong>Ticket N°:</strong> ${reservation.id}</p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                        <p><strong>Heure:</strong> ${new Date().toLocaleTimeString()}</p>
+                    </div>
+                    <hr>
+                    <div class="info">
+                        <p><strong>Client:</strong> ${reservation.userName}</p>
+                        <p><strong>Service:</strong> ${reservation.service}</p>
+                        <p><strong>Date:</strong> ${reservation.date}</p>
+                        <p><strong>Heure:</strong> ${reservation.time}</p>
+                        <p><strong>Montant:</strong> ${reservation.price.toLocaleString()} FCFA</p>
+                    </div>
+                    <hr>
+                    <div class="footer">
+                        <p>Merci de votre visite !</p>
+                        <p>NeoCyber - Le meilleur du gaming</p>
+                    </div>
+                </div>
+            `;
+            const printWindow = window.open('', '_blank', 'width=300,height=400');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>Ticket NeoCyber</title>
+                    <style>
+                        body { margin: 0; padding: 10px; font-family: monospace; background: white; }
+                        @media print {
+                            body { margin: 0; padding: 0; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    ${ticketHtml}
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            setTimeout(function() { window.close(); }, 500);
+                        }
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        // AUTH
+        function openAuthModal(mode) {
+            document.getElementById('modalTitle').innerText = mode === 'login' ? 'Connexion' : 'Inscription';
+            document.getElementById('signupFields').style.display = mode === 'signup' ? 'block' : 'none';
+            document.getElementById('authModal').style.display = 'flex';
+        }
+
+        function handleAuth(event) {
+            event.preventDefault();
+            const username = document.getElementById('authUsername').value;
+            const password = document.getElementById('authPassword').value;
+            const isLogin = document.getElementById('modalTitle').innerText === 'Connexion';
+
+            if(isLogin) {
+                const usersData = JSON.parse(localStorage.getItem('neocyber_users') || '[]');
+                const user = usersData.find(u => u.username === username && u.password === password);
+                if(user) {
+                    currentUser = { id: user.id, username: user.username, isAdmin: user.isAdmin || false };
+                    localStorage.setItem('neocyber_currentUser', JSON.stringify(currentUser));
+                    updateAuthUI();
+                    closeModal('authModal');
+                    showNotification(`Bienvenue ${username} !`);
+                    if(currentUser.isAdmin) document.getElementById('adminBtn').style.display = 'block';
+                } else showNotification('❌ Identifiants incorrects. Essayez: admin / admin123');
+            } else {
+                const usersData = JSON.parse(localStorage.getItem('neocyber_users') || '[]');
+                if(usersData.find(u => u.username === username)) { showNotification('Nom déjà pris'); return; }
+                usersData.push({ id: usersData.length + 1, username, password, email: document.getElementById('authEmail').value, fullname: document.getElementById('authFullname').value, phone: document.getElementById('authPhone').value, isAdmin: false, createdAt: new Date().toISOString() });
+                localStorage.setItem('neocyber_users', JSON.stringify(usersData));
+                showNotification('✅ Inscription réussie ! Connectez-vous');
+                openAuthModal('login');
+            }
+            document.getElementById('authForm').reset();
+        }
+
+        function updateAuthUI() {
+            const authSection = document.getElementById('authSection');
+            if(currentUser) authSection.innerHTML = `<span style="color:#00f2fe;"><i class="fas fa-user"></i> ${currentUser.username}</span><button class="btn-outline" onclick="logout()">Déconnexion</button>`;
+            else authSection.innerHTML = `<button class="btn-outline" onclick="openAuthModal('login')">Connexion</button><button class="btn-primary" onclick="openAuthModal('signup')">Inscription</button>`;
+        }
+
+        function logout() { currentUser = null; localStorage.removeItem('neocyber_currentUser'); updateAuthUI(); document.getElementById('adminBtn').style.display = 'none'; showNotification('Déconnecté'); }
+
+        // RÉSERVATIONS
+        function openBookingModal() { if(!currentUser) { showNotification('Veuillez vous connecter'); openAuthModal('login'); return; } document.getElementById('bookingModal').style.display = 'flex'; }
+
+        function makeReservation(event) {
+            event.preventDefault();
+            const select = document.getElementById('bookingService');
+            const service = select.value;
+            const price = parseInt(select.options[select.selectedIndex].getAttribute('data-price')) || 0;
+            const date = document.getElementById('bookingDate').value;
+            const time = document.getElementById('bookingTime').value;
+            if(!service || !date || !time) { showNotification('Veuillez remplir tous les champs'); return; }
+            const reservationsData = JSON.parse(localStorage.getItem('neocyber_reservations') || '[]');
+            const newReservation = { id: Date.now(), userId: currentUser.id, userName: currentUser.username, service, date, time, price, status: 'confirmed', createdAt: new Date().toISOString() };
+            reservationsData.push(newReservation);
+            localStorage.setItem('neocyber_reservations', JSON.stringify(reservationsData));
+            showNotification(`✅ Réservation confirmée ! ${service} le ${date} à ${time} - ${price.toLocaleString()} FCFA`);
+            closeModal('bookingModal');
+            document.getElementById('bookingForm').reset();
+            if(currentUser && currentUser.isAdmin) printTicket(newReservation);
+        }
+
+        // ADMIN
+        function openAdminPanel() { if(!currentUser || !currentUser.isAdmin) { showNotification('⛔ Accès réservé aux administrateurs'); return; } document.getElementById('adminPanel').style.display = 'flex'; showAdminTab('dashboard'); loadStats(); loadUsers(); loadReservations(); }
+        function closeAdminPanel() { document.getElementById('adminPanel').style.display = 'none'; }
+        function showAdminTab(tab) { document.getElementById('dashboardTab').style.display = tab === 'dashboard' ? 'block' : 'none'; document.getElementById('usersTab').style.display = tab === 'users' ? 'block' : 'none'; document.getElementById('reservationsTab').style.display = tab === 'reservations' ? 'block' : 'none'; }
+        function loadStats() { const usersData = JSON.parse(localStorage.getItem('neocyber_users') || '[]'); const reservationsData = JSON.parse(localStorage.getItem('neocyber_reservations') || '[]'); const today = new Date().toISOString().split('T')[0]; document.getElementById('statUsers').innerText = usersData.length; document.getElementById('statReservations').innerText = reservationsData.length; document.getElementById('statRevenue').innerText = reservationsData.reduce((s,r) => s + (r.price || 0), 0).toLocaleString() + ' FCFA'; document.getElementById('statToday').innerText = reservationsData.filter(r => r.date === today).length; }
+        function loadUsers() { const usersData = JSON.parse(localStorage.getItem('neocyber_users') || '[]'); document.getElementById('usersList').innerHTML = usersData.map(u => `<tr><td>${u.id}</td><td>${u.username} ${u.isAdmin ? '👑' : ''}</td><td>${u.email || '-'}</td><td>${u.phone || '-'}</td><td>${u.createdAt ? u.createdAt.split('T')[0] : '-'}</td><td>${!u.isAdmin ? `<button class="btn-outline btn-small" onclick="deleteUser(${u.id})">🗑️</button>` : '-'}</td>`).join(''); }
+        function deleteUser(id) { if(confirm('Supprimer ?')) { let usersData = JSON.parse(localStorage.getItem('neocyber_users') || '[]'); usersData = usersData.filter(u => u.id !== id); localStorage.setItem('neocyber_users', JSON.stringify(usersData)); loadUsers(); loadStats(); showNotification('Utilisateur supprimé'); } }
+        function loadReservations() { const reservationsData = JSON.parse(localStorage.getItem('neocyber_reservations') || '[]'); if(reservationsData.length === 0) { document.getElementById('reservationsList').innerHTML = '<tr><td colspan="8">Aucune réservation</td></tr>'; return; } document.getElementById('reservationsList').innerHTML = reservationsData.map(r => `<tr><td>${r.id}</td><td>${r.userName}</td><td>${r.service}</td><td>${r.date}</td><td>${r.time}</td><td>${r.price.toLocaleString()} FCFA</td><td style="color:#00e676;">✅ Confirmée</td><td><button class="btn-primary btn-small" onclick='printTicket(${JSON.stringify(r).replace(/'/g, "&#39;")})'>🖨️ Ticket</button> <button class="btn-outline btn-small" onclick="cancelReservation(${r.id})">Annuler</button></td></tr>`).join(''); }
+        function cancelReservation(id) { if(confirm('Annuler ?')) { let reservationsData = JSON.parse(localStorage.getItem('neocyber_reservations') || '[]'); reservationsData = reservationsData.filter(r => r.id !== id); localStorage.setItem('neocyber_reservations', JSON.stringify(reservationsData)); loadReservations(); loadStats(); showNotification('Réservation annulée'); } }
+
+        window.printTicket = printTicket;
+        window.cancelReservation = cancelReservation;
+        window.deleteUser = deleteUser;
+        window.openAdminPanel = openAdminPanel;
+        window.closeAdminPanel = closeAdminPanel;
+        window.showAdminTab = showAdminTab;
+        window.openAuthModal = openAuthModal;
+        window.handleAuth = handleAuth;
+        window.openBookingModal = openBookingModal;
+        window.makeReservation = makeReservation;
+        window.logout = logout;
+        window.toggleMenu = toggleMenu;
+        window.scrollToSection = scrollToSection;
+        window.closeModal = closeModal;
+        window.changeSlide = changeSlide;
+
+        updateAuthUI();
+        const savedUser = localStorage.getItem('neocyber_currentUser');
+        if(savedUser) { currentUser = JSON.parse(savedUser); updateAuthUI(); if(currentUser.isAdmin) document.getElementById('adminBtn').style.display = 'block'; }
+    </script>
+</body>
+</html>
